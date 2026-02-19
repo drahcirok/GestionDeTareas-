@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tareas + Descripción · Supabase CRUD</title>
+    <!-- Estilos modernos y limpios (actualizados para dos campos) -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f7fa 0%, #e2eef6 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            width: 100%;
+            max-width: 750px;
+            border-radius: 2rem;
+            box-shadow: 0 20px 40px -12px rgba(0, 45, 65, 0.25),
+                        0 8px 24px -6px rgba(0, 30, 50, 0.2);
+            padding: 2.2rem 2rem;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            color: #0e3b4f;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        h1 span {
+            background: #1a4b5e;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+            letter-spacing: 0.3px;
+        }
+
+        .sub {
+            color: #245c74;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+            border-left: 4px solid #2c7da0;
+            padding-left: 1rem;
+            background: #e2f0f7;
+            border-radius: 0 1rem 1rem 0;
+            line-height: 1.5;
+        }
+        .sub strong {
+            color: #0e3b4f;
+        }
+
+        /* Formulario con dos campos */
+        .form-tarea {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .campo-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            align-items: center;
+        }
+
+        .campo-group label {
+            font-weight: 600;
+            color: #1f5066;
+            min-width: 80px;
+            font-size: 0.95rem;
+        }
+
+        .campo-group input {
+            flex: 1 1 250px;
+            padding: 0.85rem 1.2rem;
+            border: 1px solid #c2dae8;
+            border-radius: 2rem;
+            font-size: 1rem;
+            background: white;
+            box-shadow: inset 0 2px 4px rgba(0,20,30,0.02);
+            transition: all 0.2s ease;
+        }
+
+        .campo-group input:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 4px rgba(44,125,160,0.2), inset 0 1px 3px #fff;
+        }
+
+        /* Botón ahora ancho completo para destacar */
+        .btn-agregar {
+            background: #2c7da0;
+            border: none;
+            color: white;
+            padding: 1rem 1.8rem;
+            border-radius: 3rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 8px 18px -8px #1a4b61;
+            transition: all 0.15s ease;
+            border: 1px solid #21748f;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        .btn-agregar:hover {
+            background: #1e6a88;
+            transform: scale(1.02);
+            box-shadow: 0 10px 22px -8px #0b3b4f;
+        }
+
+        .btn-agregar:active {
+            transform: scale(0.98);
+        }
+
+        .lista-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 1.2rem;
+            color: #163a47;
+            font-weight: 500;
+        }
+
+        .lista-header .contador {
+            background: #b3d3e6;
+            padding: 0.25rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            color: #0e2e3a;
+        }
+
+        .tareas-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tarea-item {
+            background: white;
+            border-radius: 1.8rem;
+            padding: 1rem 1.5rem 1rem 1.8rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            box-shadow: 0 6px 14px -6px rgba(0,45,70,0.15);
+            border: 1px solid rgba(44,125,160,0.2);
+            transition: all 0.2s;
+        }
+
+        .tarea-item:hover {
+            border-color: #2c7da0;
+            box-shadow: 0 8px 18px -8px #9ac7dd;
+        }
+
+        .tarea-contenido {
+            flex: 1;
+            padding-right: 1rem;
+        }
+
+        .tarea-titulo {
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #0c384b;
+            margin-bottom: 0.25rem;
+            display: block;
+            line-height: 1.4;
+        }
+
+        .tarea-descripcion {
+            font-size: 0.9rem;
+            color: #4d6f82;
+            line-height: 1.5;
+            word-break: break-word;
+            background: #f0f8fe;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            display: inline-block;
+            max-width: 100%;
+            border: 1px dashed #b1d2e5;
+        }
+
+        .btn-eliminar {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #b43b3b;
+            font-size: 1.4rem;
+            width: 2.8rem;
+            height: 2.8rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+            background: #fef2f2;
+            border: 1px solid #f3c1c1;
+            flex-shrink: 0;
+        }
+
+        .btn-eliminar:hover {
+            background: #e64848;
+            color: white;
+            border-color: #c12b2b;
+            transform: scale(1.08);
+        }
+
+        .mensaje-vacio {
+            text-align: center;
+            padding: 2.8rem 1rem;
+            color: #4e7387;
+            font-style: italic;
+            background: #dbeef9;
+            border-radius: 3rem;
+            font-size: 1.1rem;
+            border: 2px dashed #8fb9cf;
+        }
+
+        .error-msg {
+            background: #ffebe6;
+            color: #b33f2f;
+            padding: 0.7rem 1.2rem;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            border-left: 5px solid #d64f2e;
+        }
+
+        footer {
+            margin-top: 1.8rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #50788c;
+        }
+    </style>
+    <!-- Cargar Supabase desde CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            📋 Tareas <span>+ descripción</span>
+        </h1>
+        <div class="sub">
+            ⚡ CRUD completo: <strong>Leer, Insertar, Eliminar</strong> · cada tarea tiene título (texto) y descripción.
+        </div>
+
+        <!-- Formulario con dos campos: Título (antes 'texto') y Descripción (nuevo) -->
+        <form id="formTarea">
+            <div class="campo-group">
+                <label for="tituloTarea">📌 Título</label>
+                <input type="text" id="tituloTarea" placeholder="Ej: Preparar clase de BD" required autocomplete="off">
+            </div>
+            <div class="campo-group">
+                <label for="descripcionTarea">📝 Descripción</label>
+                <input type="text" id="descripcionTarea" placeholder="Ej: Repasar conceptos de Supabase y CRUD..." autocomplete="off">
+            </div>
+            <button type="submit" class="btn-agregar">➕ Agregar tarea con descripción</button>
+        </form>
+
+        <!-- Cabecera de la lista -->
+        <div class="lista-header">
+            <span>🗂️ Tareas guardadas</span>
+            <span class="contador" id="contadorTareas">0</span>
+        </div>
+
+        <!-- Lista dinámica -->
+        <ul id="listaTareas" class="tareas-list">
+            <li class="mensaje-vacio">Cargando tareas...</li>
+        </ul>
+
+        <footer>
+            🔐 Tabla <code>tareas</code> (id int8, texto text, descripcion text, created_at timestamp)
+        </footer>
+    </div>
+
+    <script>
+        (function() {
+            // -------------------------------------------------------------
+            // CONFIGURACIÓN SUPABASE (credenciales proporcionadas)
+            // -------------------------------------------------------------
+            const SUPABASE_URL = 'https://dmmpwdmsboppkhqebpqj.supabase.co';
+            const SUPABASE_ANON_KEY = 'sb_publishable_S_Rx6gFuGvKt9mMwl5X6sg_kcwv931x';
+
+            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            // -------------------------------------------------------------
+            // ELEMENTOS DEL DOM
+            // -------------------------------------------------------------
+            const form = document.getElementById('formTarea');
+            const inputTitulo = document.getElementById('tituloTarea');
+            const inputDescripcion = document.getElementById('descripcionTarea');
+            const lista = document.getElementById('listaTareas');
+            const contadorSpan = document.getElementById('contadorTareas');
+
+            // -------------------------------------------------------------
+            // MOSTRAR ERROR (feedback visual)
+            // -------------------------------------------------------------
+            function mostrarError(mensaje) {
+                console.error('❌', mensaje);
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error-msg';
+                errorDiv.textContent = '⚠️ ' + mensaje;
+                const container = document.querySelector('.container');
+                container.insertBefore(errorDiv, document.querySelector('.lista-header'));
+                setTimeout(() => errorDiv.remove(), 4500);
+            }
+
+            // -------------------------------------------------------------
+            // FUNCIÓN 1 (LEER): Obtener tareas + descripciones
+            // -------------------------------------------------------------
+            async function cargarTareas() {
+                try {
+                    // Seleccionamos todos los campos (incluyendo descripcion)
+                    const { data: tareas, error } = await supabase
+                        .from('tareas')
+                        .select('*')
+                        .order('created_at', { ascending: false });
+
+                    if (error) {
+                        throw new Error('Error al leer: ' + error.message);
+                    }
+
+                    contadorSpan.textContent = tareas.length;
+
+                    if (!tareas || tareas.length === 0) {
+                        lista.innerHTML = '<li class="mensaje-vacio">📭 No hay tareas. ¡Crea una!</li>';
+                        return;
+                    }
+
+                    let html = '';
+                    tareas.forEach(t => {
+                        // t.texto es el título, t.descripcion es la descripción (puede ser null)
+                        const descripcion = t.descripcion ? t.descripcion : '📭 Sin descripción';
+                        html += `
+                            <li class="tarea-item" data-id="${t.id}">
+                                <div class="tarea-contenido">
+                                    <span class="tarea-titulo">${escapeHTML(t.texto)}</span>
+                                    <span class="tarea-descripcion">${escapeHTML(descripcion)}</span>
+                                </div>
+                                <button class="btn-eliminar" data-id="${t.id}" title="Eliminar tarea">🗑️</button>
+                            </li>
+                        `;
+                    });
+                    lista.innerHTML = html;
+
+                    // Asignar eventos a los botones eliminar
+                    document.querySelectorAll('.btn-eliminar').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            const id = btn.getAttribute('data-id');
+                            if (id) eliminarTarea(id);
+                        });
+                    });
+
+                } catch (err) {
+                    console.error(err);
+                    mostrarError(err.message);
+                    lista.innerHTML = '<li class="mensaje-vacio">❌ Error al cargar.</li>';
+                }
+            }
+
+            // -------------------------------------------------------------
+            // ESCAPAR HTML (XSS)
+            // -------------------------------------------------------------
+            function escapeHTML(str) {
+                if (str === null || str === undefined) return '';
+                return String(str).replace(/[&<>"]/g, function(m) {
+                    if (m === '&') return '&amp;';
+                    if (m === '<') return '&lt;';
+                    if (m === '>') return '&gt;';
+                    if (m === '"') return '&quot;';
+                    return m;
+                });
+            }
+
+            // -------------------------------------------------------------
+            // FUNCIÓN 2 (INSERTAR): Agregar tarea con título y descripción
+            // -------------------------------------------------------------
+            async function agregarTarea(titulo, descripcion) {
+                try {
+                    if (!titulo.trim()) {
+                        throw new Error('El título no puede estar vacío');
+                    }
+
+                    // Insertar ambos campos: 'texto' (título) y 'descripcion'
+                    const { data, error } = await supabase
+                        .from('tareas')
+                        .insert([{ 
+                            texto: titulo.trim(), 
+                            descripcion: descripcion.trim() || null   // si está vacío, guardar null
+                        }])
+                        .select();
+
+                    if (error) {
+                        throw new Error('Error al insertar: ' + error.message);
+                    }
+
+                    console.log('Tarea insertada con descripción:', data);
+
+                    // Limpiar formulario y recargar
+                    inputTitulo.value = '';
+                    inputDescripcion.value = '';
+                    await cargarTareas();
+
+                } catch (err) {
+                    console.error(err);
+                    mostrarError(err.message);
+                }
+            }
+
+            // -------------------------------------------------------------
+            // FUNCIÓN 3 (ELIMINAR): Borrar tarea por ID
+            // -------------------------------------------------------------
+            async function eliminarTarea(id) {
+                if (!confirm('¿Eliminar esta tarea?')) return;
+
+                try {
+                    const { error } = await supabase
+                        .from('tareas')
+                        .delete()
+                        .eq('id', id);
+
+                    if (error) {
+                        throw new Error('Error al eliminar: ' + error.message);
+                    }
+
+                    console.log(`Tarea ${id} eliminada`);
+                    await cargarTareas();
+
+                } catch (err) {
+                    console.error(err);
+                    mostrarError(err.message);
+                }
+            }
+
+            // -------------------------------------------------------------
+            // EVENTO: Envío del formulario
+            // -------------------------------------------------------------
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const titulo = inputTitulo.value;
+                const descripcion = inputDescripcion.value;
+                await agregarTarea(titulo, descripcion);
+            });
+
+            // -------------------------------------------------------------
+            // CARGA INICIAL
+            // -------------------------------------------------------------
+            cargarTareas().catch(err => {
+                console.error('Carga inicial falló', err);
+                mostrarError('No se pudo conectar con Supabase. Verifica políticas RLS.');
+            });
+
+            console.log('✅ App mejorada: ahora con descripción.');
+        })();
+    </script>
+
+    <!-- 
+        ===============================================================
+        📘 EXPLICACIÓN PARA CLASE (actualizada)
+        ===============================================================
+        1. Se agregó un nuevo campo 'descripcion' en el formulario.
+        2. En la función agregarTarea() se incluye en el objeto insert:
+            { texto: titulo, descripcion: descripcion }
+        3. En la visualización, se muestra el título en negrita y la
+           descripción con un fondo sutil (si existe, o un placeholder).
+        ===============================================================
+    -->
+</body>
+</html>
